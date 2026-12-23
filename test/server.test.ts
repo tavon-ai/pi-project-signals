@@ -10,7 +10,7 @@ import { DisplayConfig, ProjectGit } from "../own.ts";
 import { makeTestProject } from "./projects.ts";
 import { testSource } from "./source.ts";
 
-it("returns only flags and refuses a project reader without machine Use", async (test) => {
+it("returns only status counts and refuses a project reader without machine Use", async (test) => {
 	const source = await testSource();
 	const server = await testServer({ plugins: [source.path] }, context).catch(async (error: unknown) => {
 		await source.close();
@@ -33,7 +33,7 @@ it("returns only flags and refuses a project reader without machine Use", async 
 	const config = await signedIn.get(DisplayConfig, {}, context);
 	assert.deepEqual(config.config.value, {});
 	const status = await signedIn.get(ProjectGit, { workspace, machine }, context);
-	assert.deepEqual(await status.read({}, context), ["untracked"]);
+	assert.deepEqual(await status.read({}, context), [{ name: "untracked", count: 1 }]);
 
 	const reader = await person(server, { name: "Reader", in: [workspace], role: "viewer" }, context);
 	const guest = await server.client(reader, context);

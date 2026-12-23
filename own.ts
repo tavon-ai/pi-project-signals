@@ -2,6 +2,7 @@
 
 import {
 	arr,
+	int,
 	method,
 	nul,
 	obj,
@@ -26,9 +27,12 @@ export const DEFAULT_SYMBOLS = {
 	renamed: "»",
 } as const;
 
-const STATUS_NAMES = ["conflicted", "untracked", "unstaged", "staged", "deleted", "renamed"] as const;
+export const STATUS_NAMES = ["conflicted", "untracked", "unstaged", "staged", "deleted", "renamed"] as const;
 const StatusName = oneOf(...STATUS_NAMES);
 export type StatusName = Static<typeof StatusName>;
+
+const StatusEntry = obj({ name: StatusName, count: int({ min: 1 }) });
+export type StatusEntry = Static<typeof StatusEntry>;
 
 const symbol = opt(str({ max: 8 }));
 const Symbols = obj({
@@ -47,6 +51,7 @@ export const SignalsConfig = obj({
 		obj({
 			format: opt(str({ max: 80, pattern: `^(?:\\$(?:${STATUS_NAMES.join("|")}))*$` })),
 			symbols: opt(Symbols),
+			details: opt(arr(StatusName, { max: STATUS_NAMES.length })),
 		}),
 	),
 });
@@ -61,11 +66,11 @@ export const DisplayConfig = signalsPlugin.remote("display", {
 });
 
 export const ProjectGit = signalsPlugin.remote("project-git", {
-	version: 1,
+	version: 2,
 	params: { workspace: WorkspaceId, machine: MachineId },
 	hostAddress: () => Server(),
 	admission: obj({}),
-	methods: { read: method(obj({}), union([arr(StatusName, { max: STATUS_NAMES.length }), nul()])) },
+	methods: { read: method(obj({}), union([arr(StatusEntry, { max: STATUS_NAMES.length }), nul()])) },
 });
 
 /** Applies the format and symbol overrides to a status result. */

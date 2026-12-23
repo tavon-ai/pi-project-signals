@@ -1,0 +1,85 @@
+/* Keep the Git icon and any change symbols together at the row's end. */
+.slot {
+	display: inline-block;
+}
+
+.indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	vertical-align: middle;
+}
+
+.indicator svg {
+	inline-size: 1em;
+	block-size: 1em;
+	pointer-events: none;
+}
+
+.trigger {
+	border: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.trigger:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: var(--semantic-dimension-space-gap-x-small);
+}
+
+.details {
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	box-shadow: 0 0.25rem 1rem color-mix(in oklch, var(--semantic-color-text-primary) 12%, transparent);
+}
+
+.detailTitle {
+	margin: 0;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+
+.counts {
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 9rem;
+	margin: var(--semantic-dimension-space-gap-small) 0 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.counts > div {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.counts dd {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Coding overlays the desktop menu on the row's line contribution. Give each its own column only on rows showing
+ * our indicator. The phone already lays them out side by side. */
+@media (hover: hover) and (width >= 48rem) {
+	:global(span):has(> :global(span) > .slot > .indicator):has(> :global(span) > :global([data-coding-more])) {
+		grid-template-columns: minmax(0, auto) auto;
+		column-gap: var(--semantic-dimension-space-gap-x-small);
+
+		> :global(span):has(> .slot > .indicator) {
+			grid-area: 1 / 1;
+			opacity: 1;
+		}
+
+		> :global(span):has(> :global([data-coding-more])) {
+			grid-area: 1 / 2;
+		}
+	}
+}

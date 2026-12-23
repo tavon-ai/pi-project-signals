@@ -9,7 +9,8 @@ export async function testSource() {
 	const close = () => rm(path, { recursive: true, force: true });
 	try {
 		const files = (await readdir(new URL("../", import.meta.url))).filter(
-			(name) => /\.tsx?$/.test(name) || name === "plugin.json" || name === "package.json" || name === "README.md",
+			(name) =>
+				/\.(?:tsx?|css)$/.test(name) || name === "plugin.json" || name === "package.json" || name === "README.md",
 		);
 		await Promise.all(files.map((name) => copyFile(new URL(`../${name}`, import.meta.url), join(path, name))));
 		return { path, close };

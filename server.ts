@@ -20,13 +20,13 @@ import {
 } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SignalsFile, serveDisplayConfig } from "./display-config.ts";
-import { readGitFlags, workingTree } from "./git-status.ts";
-import { ProjectGit, type StatusName } from "./own.ts";
+import { readGitCounts, workingTree } from "./git-status.ts";
+import { ProjectGit, type StatusEntry } from "./own.ts";
 
 const ALLOWED = allow({});
 const DENIED = deny("Project Signals requires access to the project and Use on its machine");
 
-type Scan = Promise<StatusName[] | null>;
+type Scan = Promise<StatusEntry[] | null>;
 
 export default defineFacet((host, facet) => {
 	facet.contribute(ConfigFiles, [SignalsFile]);
@@ -62,14 +62,14 @@ export default defineFacet((host, facet) => {
 					let scan = byRoot.get(root);
 					if (scan === undefined) {
 						const pending = byRoot;
-						scan = readGitFlags(on.env, root, ctx).finally(() => pending.delete(root));
+						scan = readGitCounts(on.env, root, ctx).finally(() => pending.delete(root));
 						byRoot.set(root, scan);
 					}
-					const flags = await scan;
+					const counts = await scan;
 					// A check already in flight must not disclose a result after the place or machine was taken away.
 					const project = await things.answerOf({ workspace, thing: workspace, callerKey }, ctx);
 					const access = machineAccess(caller, await machineAnswer(things, workspace, machine, caller, ctx));
-					return project !== null && access === "use" ? flags : null;
+					return project !== null && access === "use" ? counts : null;
 				},
 			};
 		},

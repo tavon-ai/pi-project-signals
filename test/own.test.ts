@@ -21,4 +21,5 @@ it("supports custom symbols, ordering, and omission", () => {
 it("rejects unknown modules and placeholders at the config boundary", () => {
 	assert.notEqual(checkValue(SignalsConfig, { modules: ["ci.status"] }), undefined);
 	assert.notEqual(checkValue(SignalsConfig, { "git.status": { format: "$other" } }), undefined);
+	assert.notEqual(checkValue(SignalsConfig, { "git.status": { details: ["other"] } }), undefined);
 });

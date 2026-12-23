@@ -1,33 +1,34 @@
-// Reads Git's two status columns and returns flags without sending filenames to the browser.
+// Reads Git's two status columns and counts entries without sending filenames to the browser.
 
 import { type Context, type FolderPath, withCancel } from "@earendil-works/pi-roam/v1";
 import { type ExecutionEnv, placedFolder } from "@earendil-works/pi-roam/v1/server";
-import type { StatusName } from "./own.ts";
+import type { StatusEntry, StatusName } from "./own.ts";
 
 const CONFLICTS = new Set(["DD", "AU", "UD", "UA", "DU", "AA", "UU"]);
 
 /** A porcelain v1 -z rename/copy consumes a second record, which is a path, not a status. */
-export function gitFlags(output: string): StatusName[] {
-	const flags = new Set<StatusName>();
+export function gitCounts(output: string): StatusEntry[] {
+	const counts = new Map<StatusName, number>();
+	const count = (name: StatusName) => counts.set(name, (counts.get(name) ?? 0) + 1);
 	const entries = output.split("\0");
 	for (let i = 0; i < entries.length - 1; i++) {
 		const code = entries[i].slice(0, 2);
 		if (code === "??") {
-			flags.add("untracked");
+			count("untracked");
 			continue;
 		}
 		if (CONFLICTS.has(code)) {
-			flags.add("conflicted");
+			count("conflicted");
 			continue;
 		}
 		const [index, worktree] = code;
-		if (index !== " ") flags.add("staged");
-		if (worktree !== " ") flags.add("unstaged");
-		if (code.includes("D")) flags.add("deleted");
-		if (code.includes("R")) flags.add("renamed");
+		if (index !== " ") count("staged");
+		if (worktree !== " ") count("unstaged");
+		if (code.includes("D")) count("deleted");
+		if (code.includes("R")) count("renamed");
 		if (code.includes("R") || code.includes("C")) i++;
 	}
-	return [...flags];
+	return Array.from(counts, ([name, count]) => ({ name, count }));
 }
 
 /** Finds the working tree for this folder. Nested project folders report the same repository-wide status. */
@@ -43,11 +44,11 @@ export async function workingTree(
 }
 
 /** Reads one working tree, or returns null when Git cannot complete a status check. */
-export async function readGitFlags(
+export async function readGitCounts(
 	env: ExecutionEnv,
 	root: FolderPath,
 	context: Context,
-): Promise<StatusName[] | null> {
+): Promise<StatusEntry[] | null> {
 	// Like Pi Roam's Git backend, disable the repo's external filters before Git hashes stat-dirty files.
 	const config = await capture(
 		env,
@@ -87,7 +88,7 @@ export async function readGitFlags(
 		8 * 1024 * 1024,
 		context,
 	);
-	return status?.code === 0 ? gitFlags(status.stdout) : null;
+	return status?.code === 0 ? gitCounts(status.stdout) : null;
 }
 
 const GIT_ENV = {
