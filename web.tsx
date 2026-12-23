@@ -2,13 +2,24 @@
 
 import { defineFacet, Translations, type WorkspaceId, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import type { LocationChoice } from "@earendil-works/pi-roam/v1/sessions";
-import { CallSplitIcon, type Held, Popover, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import {
+	CallSplitIcon,
+	ComputerIcon,
+	type Held,
+	useAction,
+	useHeld,
+	useMessages,
+	useThings,
+} from "@earendil-works/pi-roam/v1/web";
 import { CodingRailRows, type RailRow } from "@earendil-works/pi-roam/v1/web/coding";
+import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { messages } from "./messages.ts";
 import {
+	DEFAULT_MODULES,
 	DisplayConfig,
 	displaySignals,
 	ProjectGit,
@@ -16,6 +27,7 @@ import {
 	STATUS_NAMES,
 	type StatusEntry,
 } from "./own.ts";
+import { SignalPopover } from "./signal-popover.tsx";
 import styles from "./signals.module.css";
 
 export default defineFacet((_host, self) => {
@@ -47,16 +59,58 @@ function VisibleSignals({ workspace }: { readonly workspace: WorkspaceId }) {
 	const display = useHeld(DisplayConfig, {}, ["config"]);
 	if (display.kind !== "ready") return null;
 	const config = display.held.data.config;
-	if (config.modules?.includes("git.status") === false || config["git.status"]?.format === "") return null;
+	if (config.modules?.length === 0) return null;
 	return <ProjectLocation workspace={workspace} config={config} />;
 }
 
 function ProjectLocation({ workspace, config }: { readonly workspace: WorkspaceId; readonly config: SignalsConfig }) {
 	const defaults = useNearestDefaults(workspace);
 	const location = defaults.kind === "ready" ? defaults.defaults?.location : undefined;
-	return location?.kind === "folder" ? (
-		<GitStatus key={location.location.machine} workspace={workspace} location={location.location} config={config} />
-	) : null;
+	if (location === undefined || location === null) return null;
+	return [...new Set(config.modules ?? DEFAULT_MODULES)].map((module) => {
+		if (module === "device") {
+			return (
+				<DeviceSignal
+					key={module}
+					workspace={workspace}
+					machine={location.kind === "folder" ? location.location.machine : location.machine}
+				/>
+			);
+		}
+		return location.kind === "folder" && config["git.status"]?.format !== "" ? (
+			<GitStatus
+				key={location.location.machine}
+				workspace={workspace}
+				location={location.location}
+				config={config}
+			/>
+		) : null;
+	});
+}
+
+type DeviceSignalProps = { readonly workspace: WorkspaceId; readonly machine: MachineId };
+
+function DeviceSignal({ workspace, machine }: DeviceSignalProps) {
+	const local = useThings(workspace, { kind: ThisDevice });
+	if (local.kind !== "ready" || local.rows[0]?.thing === machine) return null;
+	return <RemoteDevice workspace={workspace} machine={machine} />;
+}
+
+function RemoteDevice({ workspace, machine }: DeviceSignalProps) {
+	const { t } = useMessages(messages);
+	const machines = useMachines(workspace);
+	const device = machines.kind === "ready" ? machines.rows.find((row) => row.machine === machine) : undefined;
+	if (device === undefined) return null;
+	return (
+		<SignalPopover
+			kind="device"
+			label={t("device", device.name)}
+			icon={<ComputerIcon aria-hidden="true" />}
+			title={device.name}
+		>
+			<p className={styles.detailNote}>{t(device.status === "ready" ? "deviceAvailable" : "deviceUnavailable")}</p>
+		</SignalPopover>
+	);
 }
 
 function GitStatus({
@@ -82,11 +136,6 @@ function GitSignals({
 	const { t } = useMessages(messages);
 	const action = useAction(git);
 	const [status, setStatus] = useState<readonly StatusEntry[] | null>(null);
-	const [portal, setPortal] = useState<HTMLElement | null>(null);
-	const locatePortal = useCallback((button: HTMLButtonElement | null) => {
-		// On phones the trigger is inside a modal drawer; keep its popover inside that focus boundary.
-		setPortal(button?.closest<HTMLElement>('[role="dialog"]') ?? null);
-	}, []);
 	const refresh = useEffectEvent(async (read: typeof git.read, signal: AbortSignal) => {
 		const result = await action.overlap((ctx) => read({}, withAbortSignal(signal, ctx)));
 		if (!signal.aborted) setStatus(result.kind === "done" ? result.value : null);
@@ -127,36 +176,22 @@ function GitSignals({
 	}
 	const entries = [...new Set(order)].flatMap((name) => status.filter((entry) => entry.name === name));
 	return (
-		<Popover.Root>
-			<Popover.Trigger
-				aria-label={label}
-				className={`${styles.indicator} ${styles.trigger}`}
-				data-base-ui-swipe-ignore=""
-				data-project-signals=""
-				title={label}
-				ref={locatePortal}
-			>
-				{icon}
-			</Popover.Trigger>
-			<Popover.Portal container={portal ?? undefined}>
-				<Popover.Positioner align="end" sideOffset={4}>
-					<Popover.Popup className={styles.details} data-base-ui-swipe-ignore="" data-project-signal-details="">
-						<Popover.Title className={styles.detailTitle}>
-							{t(names.length === 0 ? "clean" : entries.length === 0 ? "changed" : "title")}
-						</Popover.Title>
-						{entries.length === 0 ? null : (
-							<dl className={styles.counts}>
-								{entries.map(({ name, count }) => (
-									<div key={name}>
-										<dt>{t(name)}</dt>
-										<dd>{count}</dd>
-									</div>
-								))}
-							</dl>
-						)}
-					</Popover.Popup>
-				</Popover.Positioner>
-			</Popover.Portal>
-		</Popover.Root>
+		<SignalPopover
+			kind="git"
+			label={label}
+			icon={icon}
+			title={t(names.length === 0 ? "clean" : entries.length === 0 ? "changed" : "title")}
+		>
+			{entries.length === 0 ? null : (
+				<dl className={styles.counts}>
+					{entries.map(({ name, count }) => (
+						<div key={name}>
+							<dt>{t(name)}</dt>
+							<dd>{count}</dd>
+						</div>
+					))}
+				</dl>
+			)}
+		</SignalPopover>
 	);
 }

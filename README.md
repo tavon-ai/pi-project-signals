@@ -1,6 +1,11 @@
 # Project Signals
 
-Project Signals adds configurable Git indicators to project rows in Pi Roam’s Coding sidebar. A clean Git repository shows a branch icon by itself. A dirty repository shows the same icon beside its change symbols. Folders outside Git and unavailable status checks show nothing.
+Project Signals is a configurable Pi Roam plugin that adds small indicators to project rows in the Coding sidebar. Its first two modules are enabled by default:
+
+- **Git status (`git.status`)**: A branch icon marks a Git working tree. A clean tree shows the icon alone; a dirty tree adds change symbols. Click the icon for a breakdown. Folders outside Git and failed checks show no Git indicator.
+- **Remote device (`device`)**: A computer icon marks projects whose default location is on a machine other than the one running Pi Roam. Click it for the machine’s name and last known availability. It doesn't track individual sessions. Local projects and machines the reader can't see show no device icon.
+
+[Configure](#configure) which modules appear and in what order. The existing project names and ⋯ menus stay unchanged.
 
 ## Install
 
@@ -10,7 +15,7 @@ In **Plugins → Add plugin**, paste the following source, review it and install
 git:github.com/tavon-ai/pi-project-signals
 ```
 
-Supports Pi Roam 1.10.0 and 1.11.0. Git must be available on the machine that hosts the project. No build or additional plugin is needed.
+Supports Pi Roam 1.10.0 and 1.11.0. The Git status module needs Git on the machine that hosts the project. No build or additional plugin is needed.
 
 ## What the symbols mean
 
@@ -35,7 +40,7 @@ Optional: put `tavonai.projectsignals.json` next to the Pi’s `pi.json` in its 
 
 ```jsonc
 {
-  "modules": ["git.status"],
+  "modules": ["git.status", "device"],
   "git.status": {
     "format": "$conflicted$untracked$unstaged$staged$deleted$renamed",
     "details": ["conflicted", "untracked", "unstaged", "staged", "deleted", "renamed"],
@@ -51,7 +56,7 @@ Optional: put `tavonai.projectsignals.json` next to the Pi’s `pi.json` in its 
 }
 ```
 
-Reorder or omit placeholders in `format`, override only the symbols you want to change, or set `"modules": []` to turn the indicator off. Omitting a symbol doesn't make a dirty repository clean. The `details` list sets the order and categories in the popover independently of `format`. Set `"details": []` to keep the indicator but disable the popover. The Pi’s own file takes precedence over a device policy file of the same name.
+Use `modules` to choose which indicators are shown and in what order. For example, `"modules": ["device"]` shows just the device; `"modules": []` hides both. For Git, reorder or omit placeholders in `format` and override only the symbols you want to change. Omitting a symbol doesn't make a dirty repository clean. The `details` list sets the order and categories in the popover independently of `format`. Set `"details": []` to keep the indicator but disable the popover. The Pi’s own file takes precedence over a device policy file of the same name.
 
 Pi Roam allows one sidebar row customization per kind. If another plugin customizes Coding project rows, only the first contribution in plugin order takes effect.
 

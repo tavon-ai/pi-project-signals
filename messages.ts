@@ -1,9 +1,12 @@
-// Words for the Git status signals.
+// Words for the project signals and their popovers.
 
 import { signalsPlugin } from "./plugin.ts";
 
 export const messages = signalsPlugin.messages({
 	en: {
+		device: (name: string) => `Project device: ${name}`,
+		deviceAvailable: "Available",
+		deviceUnavailable: "Unavailable",
 		clean: "Git repository · clean",
 		title: "Git status",
 		changed: "The working tree has changes.",
@@ -16,6 +19,9 @@ export const messages = signalsPlugin.messages({
 		renamed: "Renamed files",
 	},
 	de: {
+		device: (name: string) => `Projektgerät: ${name}`,
+		deviceAvailable: "Verfügbar",
+		deviceUnavailable: "Nicht verfügbar",
 		clean: "Git-Repository · keine Änderungen",
 		title: "Git-Status",
 		changed: "Der Arbeitsbaum enthält Änderungen.",

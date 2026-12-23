@@ -44,9 +44,12 @@ const Symbols = obj({
 	renamed: symbol,
 });
 
+/** Modules in their default sidebar order. */
+export const DEFAULT_MODULES = ["git.status", "device"] as const;
+
 /** A module list and a Git format made of status placeholders. An empty symbol suppresses that signal. */
 export const SignalsConfig = obj({
-	modules: opt(arr(oneOf("git.status"), { max: 1 })),
+	modules: opt(arr(oneOf(...DEFAULT_MODULES), { max: DEFAULT_MODULES.length })),
 	"git.status": opt(
 		obj({
 			format: opt(str({ max: 80, pattern: `^(?:\\$(?:${STATUS_NAMES.join("|")}))*$` })),

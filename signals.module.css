@@ -1,6 +1,10 @@
-/* Keep the Git icon and any change symbols together at the row's end. */
+/* Keep the signals together at the row's end, preserving room for the project name. */
 .slot {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	max-inline-size: 100%;
+	vertical-align: middle;
 }
 
 .indicator {
@@ -8,9 +12,11 @@
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-x-small);
 	vertical-align: middle;
+	flex: none;
 }
 
 .indicator svg {
+	flex: none;
 	inline-size: 1em;
 	block-size: 1em;
 	pointer-events: none;
@@ -45,13 +51,17 @@
 	font-weight: 600;
 }
 
+.counts,
+.detailNote {
+	margin: var(--semantic-dimension-space-gap-small) 0 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
 .counts {
 	display: grid;
 	gap: var(--semantic-dimension-space-gap-x-small);
 	min-inline-size: 9rem;
-	margin: var(--semantic-dimension-space-gap-small) 0 0;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
 }
 
 .counts > div {
@@ -69,11 +79,11 @@
 /* Coding overlays the desktop menu on the row's line contribution. Give each its own column only on rows showing
  * our indicator. The phone already lays them out side by side. */
 @media (hover: hover) and (width >= 48rem) {
-	:global(span):has(> :global(span) > .slot > .indicator):has(> :global(span) > :global([data-coding-more])) {
+	:global(span):has(> :global(span) > .slot:not(:empty)):has(> :global(span) > :global([data-coding-more])) {
 		grid-template-columns: minmax(0, auto) auto;
 		column-gap: var(--semantic-dimension-space-gap-x-small);
 
-		> :global(span):has(> .slot > .indicator) {
+		> :global(span):has(> .slot:not(:empty)) {
 			grid-area: 1 / 1;
 			opacity: 1;
 		}
