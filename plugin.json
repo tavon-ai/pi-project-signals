@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "tavonai.projectsignals",
+	"version": "0.1.0",
+	"title": "Project Signals",
+	"description": "Show configurable Git working tree indicators on projects in the Coding sidebar.",
+	"requires": ["pi.coding", "pi.environments", "pi.sessions"]
+}
