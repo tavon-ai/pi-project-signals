@@ -10,7 +10,7 @@ In **Plugins → Add plugin**, paste the following source, review it and install
 git:github.com/tavon-ai/pi-project-signals
 ```
 
-Requires Pi Roam 1.11.0 and Git on the machine that hosts the project. No build or additional plugin is needed.
+Supports Pi Roam 1.10.0 and 1.11.0. Git must be available on the machine that hosts the project. No build or additional plugin is needed.
 
 ## What the symbols mean
 
